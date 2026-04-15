@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataViz Explorer - 简易数据分析与可视化平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f3f4f6;
+        }
+        
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            color: #4b5563;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .sidebar-item:hover {
+            background-color: #eff6ff;
+            color: #2563eb;
+        }
+        
+        .sidebar-item.active {
+            background-color: #eff6ff;
+            color: #2563eb;
+            border-right: 4px solid #2563eb;
+        }
+        
+        .sidebar-item .icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .btn-primary {
+            background-color: #2563eb;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+        
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #374151;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-size: 14px;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+        
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background-color: white;
+        }
+        
+        .form-select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        .form-input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        .table-container {
+            overflow-x: auto;
+        }
+        
+        .data-table {
+            width: 100%;
+            font-size: 14px;
+            text-align: left;
+            border-collapse: collapse;
+        }
+        
+        .data-table th {
+            padding: 12px 16px;
+            background-color: #f9fafb;
+            color: #374151;
+            font-weight: 600;
+            border-bottom: 2px solid #e5e7eb;
+            white-space: nowrap;
+        }
+        
+        .data-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        
+        .tab-btn {
+            padding: 12px 20px;
+            color: #4b5563;
+            border-bottom: 2px solid transparent;
+            background: none;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .tab-btn:hover {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+        
+        .tab-btn.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+        
+        .drop-zone {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 48px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background-color: #fafafa;
+        }
+        
+        .drop-zone:hover {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+        }
+        
+        .drop-zone.dragover {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+        }
+        
+        .chart-container {
+            width: 100%;
+            min-height: 400px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            padding: 16px;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .flex {
+            display: flex;
+        }
+        
+        .flex-1 {
+            flex: 1 1 0%;
+        }
+        
+        .items-center {
+            align-items: center;
+        }
+        
+        .justify-center {
+            justify-content: center;
+        }
+        
+        .justify-between {
+            justify-content: space-between;
+        }
+        
+        .fixed {
+            position: fixed;
+        }
+        
+        .absolute {
+            position: absolute;
+        }
+        
+        .relative {
+            position: relative;
+        }
+        
+        .bottom-0 {
+            bottom: 0;
+        }
+        
+        .bottom-4 {
+            bottom: 16px;
+        }
+        
+        .right-4 {
+            right: 16px;
+        }
+        
+        .z-50 {
+            z-index: 50;
+        }
+        
+        .w-full {
+            width: 100%;
+        }
+        
+        .h-screen {
+            height: 100vh;
+        }
+        
+        .h-32 {
+            height: 128px;
+        }
+        
+        .h-full {
+            height: 100%;
+        }
+        
+        .p-2 {
+            padding: 8px;
+        }
+        
+        .p-4 {
+            padding: 16px;
+        }
+        
+        .p-6 {
+            padding: 24px;
+        }
+        
+        .p-8 {
+            padding: 32px;
+        }
+        
+        .px-3 {
+            padding-left: 12px;
+            padding-right: 12px;
+        }
+        
+        .px-4 {
+            padding-left: 16px;
+            padding-right: 16px;
+        }
+        
+        .px-6 {
+            padding-left: 24px;
+            padding-right: 24px;
+        }
+        
+        .py-2 {
+            padding-top: 8px;
+            padding-bottom: 8px;
+        }
+        
+        .py-3 {
+            padding-top: 12px;
+            padding-bottom: 12px;
+        }
+        
+        .py-4 {
+            padding-top: 16px;
+            padding-bottom: 16px;
+        }
+        
+        .mb-2 {
+            margin-bottom: 8px;
+        }
+        
+        .mb-4 {
+            margin-bottom: 16px;
+        }
+        
+        .mb-6 {
+            margin-bottom: 24px;
+        }
+        
+        .mt-1 {
+            margin-top: 4px;
+        }
+        
+        .mt-2 {
+            margin-top: 8px;
+        }
+        
+        .mt-4 {
+            margin-top: 16px;
+        }
+        
+        .mt-6 {
+            margin-top: 24px;
+        }
+        
+        .mr-2 {
+            margin-right: 8px;
+        }
+        
+        .ml-2 {
+            margin-left: 8px;
+        }
+        
+        .text-xs {
+            font-size: 12px;
+        }
+        
+        .text-sm {
+            font-size: 14px;
+        }
+        
+        .text-lg {
+            font-size: 18px;
+        }
+        
+        .text-xl {
+            font-size: 20px;
+        }
+        
+        .text-2xl {
+            font-size: 24px;
+        }
+        
+        .text-4xl {
+            font-size: 36px;
+        }
+        
+        .font-medium {
+            font-weight: 500;
+        }
+        
+        .font-semibold {
+            font-weight: 600;
+        }
+        
+        .font-bold {
+            font-weight: 700;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .text-left {
+            text-align: left;
+        }
+        
+        .text-gray-400 {
+            color: #9ca3af;
+        }
+        
+        .text-gray-500 {
+            color: #6b7280;
+        }
+        
+        .text-gray-600 {
+            color: #4b5563;
+        }
+        
+        .text-gray-700 {
+            color: #374151;
+        }
+        
+        .text-gray-800 {
+            color: #1f2937;
+        }
+        
+        .text-blue-600 {
+            color: #2563eb;
+        }
+        
+        .text-white {
+            color: white;
+        }
+        
+        .text-yellow-800 {
+            color: #92400e;
+        }
+        
+        .bg-white {
+            background-color: white;
+        }
+        
+        .bg-gray-50 {
+            background-color: #f9fafb;
+        }
+        
+        .bg-gray-100 {
+            background-color: #f3f4f6;
+        }
+        
+        .bg-gray-200 {
+            background-color: #e5e7eb;
+        }
+        
+        .bg-gray-800 {
+            background-color: #1f2937;
+        }
+        
+        .bg-blue-50 {
+            background-color: #eff6ff;
+        }
+        
+        .bg-blue-600 {
+            background-color: #2563eb;
+        }
+        
+        .bg-yellow-50 {
+            background-color: #fffbeb;
+        }
+        
+        .border {
+            border-width: 1px;
+            border-style: solid;
+        }
+        
+        .border-b {
+            border-bottom-width: 1px;
+        }
+        
+        .border-t {
+            border-top-width: 1px;
+        }
+        
+        .border-gray-200 {
+            border-color: #e5e7eb;
+        }
+        
+        .border-yellow-200 {
+            border-color: #fde68a;
+        }
+        
+        .shadow-lg {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .rounded-lg {
+            border-radius: 8px;
+        }
+        
+        .rounded-full {
+            border-radius: 9999px;
+        }
+        
+        .overflow-auto {
+            overflow: auto;
+        }
+        
+        .block {
+            display: block;
+        }
+        
+        .cursor-pointer {
+            cursor: pointer;
+        }
+        
+        .ring-2 {
+            box-shadow: 0 0 0 2px #3b82f6;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+        
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+        
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+        
+        @media (max-width: 1024px) {
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            .grid-4 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        .upload-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .upload-icon::before {
+            content: "↑";
+            font-size: 32px;
+            color: #6b7280;
+        }
+        
+        .icon-db::before { content: "📊"; }
+        .icon-clean::before { content: "🧹"; }
+        .icon-chart::before { content: "📈"; }
+        .icon-calc::before { content: "🔢"; }
+        .icon-upload::before { content: "☁️"; }
+        .icon-play::before { content: "▶️"; }
+        .icon-trash::before { content: "🗑️"; }
+        .icon-filter::before { content: "🔍"; }
+        .icon-convert::before { content: "🔄"; }
+        .icon-info::before { content: "ℹ️"; }
+        .icon-fire::before { content: "🔥"; }
+        .icon-image::before { content: "🖼️"; }
+        .icon-download::before { content: "📥"; }
+        .icon-edit::before { content: "✏️"; }
+        .icon-file::before { content: "📄"; }
+        
+        .dataset-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background-color: #f9fafb;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+        }
+        
+        .dataset-item:hover {
+            background-color: #f3f4f6;
+        }
+        
+        .dataset-item.selected {
+            background-color: #eff6ff;
+            border: 2px solid #2563eb;
+        }
+        
+        .dataset-info {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            flex: 1;
+        }
+        
+        .dataset-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .action-btn {
+            padding: 6px 10px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+            font-size: 14px;
+        }
+        
+        .action-btn:hover {
+            background-color: #e5e7eb;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background-color: #2563eb;
+            transition: width 0.3s;
+        }
+        
+        #toast {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            background-color: #1f2937;
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transform: translateY(100px);
+            transition: transform 0.3s;
+            z-index: 50;
+        }
+        
+        #toast.show {
+            transform: translateY(0);
+        }
+        
+        #toast.success {
+            background-color: #16a34a;
+        }
+        
+        #toast.error {
+            background-color: #dc2626;
+        }
+    </style>
+</head>
+<body>
+    <div class="flex h-screen">
+        <!-- 侧边栏 -->
+        <aside style="width: 260px; background-color: white; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); position: relative;">
+            <div class="p-6 border-b border-gray-200">
+                <h1 class="text-xl font-bold text-blue-600">
+                    <span class="icon-chart mr-2"></span>DataViz Explorer
+                </h1>
+                <p class="text-xs text-gray-500 mt-1">简易数据分析与可视化平台</p>
+            </div>
+            <nav class="mt-4">
+                <div class="sidebar-item active" onclick="showSection('data-management')">
+                    <span class="icon icon-db"></span>
+                    <span>数据管理</span>
+                </div>
+                <div class="sidebar-item" onclick="showSection('data-cleaning')">
+                    <span class="icon icon-clean"></span>
+                    <span>数据清洗</span>
+                </div>
+                <div class="sidebar-item" onclick="showSection('visualization')">
+                    <span class="icon icon-chart"></span>
+                    <span>可视化分析</span>
+                </div>
+                <div class="sidebar-item" onclick="showSection('statistics')">
+                    <span class="icon icon-calc"></span>
+                    <span>统计分析</span>
+                </div>
+            </nav>
+            <div class="absolute bottom-0 p-4 border-t border-gray-200 bg-gray-50" style="width: 100%;">
+                <div class="text-sm text-gray-600">
+                    <p class="font-semibold">当前数据集:</p>
+                    <p id="current-dataset-name" class="text-blue-600">未选择</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="flex-1 overflow-auto">
+            <!-- 数据管理模块 -->
+            <section id="data-management" class="p-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                    <span class="icon-db mr-2"></span>数据管理
+                </h2>
+                
+                <!-- 文件上传 -->
+                <div class="card">
+                    <h3 class="text-lg font-semibold mb-4">上传数据文件</h3>
+                    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                        <div class="upload-icon"></div>
+                        <p class="text-gray-600 text-lg">点击或拖拽文件到此处上传</p>
+                        <p class="text-sm text-gray-400 mt-2">支持 CSV、Excel 格式，文件大小不超过 50MB</p>
+                        <input type="file" id="file-input" class="hidden" accept=".csv,.xlsx,.xls" onchange="handleFileUpload(event)">
+                    </div>
+                    <div id="upload-progress" class="hidden mt-4">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 数据集列表 -->
+                <div class="card">
+                    <h3 class="text-lg font-semibold mb-4">我的数据集</h3>
+                    <div id="datasets-list">
+                        <p class="text-gray-500 text-center py-4">暂无数据集，请先上传文件</p>
+                    </div>
+                </div>
+
+                <!-- 数据预览 -->
+                <div id="data-preview-section" class="card hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">数据预览</h3>
+                        <div class="flex items-center">
+                            <button onclick="changePage(-1)" class="btn-secondary">上一页</button>
+                            <span id="page-info" class="px-4 py-2 text-sm">第 1 页</span>
+                            <button onclick="changePage(1)" class="btn-secondary">下一页</button>
+                        </div>
+                    </div>
+                    <div class="table-container" id="preview-table"></div>
+                </div>
+
+                <!-- 数据概览 -->
+                <div id="data-overview-section" class="card hidden">
+                    <h3 class="text-lg font-semibold mb-4">数据概览</h3>
+                    <div id="overview-content"></div>
+                </div>
+            </section>
+
+            <!-- 数据清洗模块 -->
+            <section id="data-cleaning" class="p-8 hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                    <span class="icon-clean mr-2"></span>数据清洗
+                </h2>
+
+                <div class="grid-2">
+                    <!-- 缺失值处理 -->
+                    <div class="card">
+                        <h3 class="text-lg font-semibold mb-4">缺失值处理</h3>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">选择列</label>
+                            <select id="missing-columns" multiple class="form-select" style="height: 120px;"></select>
+                            <p class="text-xs text-gray-500 mt-1">按住 Ctrl 可多选</p>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">处理方式</label>
+                            <select id="missing-action" class="form-select">
+                                <option value="drop">删除缺失行</option>
+                                <option value="mean">用均值填充（仅数值列）</option>
+                                <option value="median">用中位数填充（仅数值列）</option>
+                                <option value="mode">用众数填充</option>
+                            </select>
+                        </div>
+                        <button onclick="handleMissingValues()" class="btn-primary w-full mt-4">
+                            <span class="icon-play mr-2"></span>执行处理
+                        </button>
+                    </div>
+
+                    <!-- 类型转换 -->
+                    <div class="card">
+                        <h3 class="text-lg font-semibold mb-4">类型转换</h3>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">选择列</label>
+                            <select id="convert-column" class="form-select"></select>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">目标类型</label>
+                            <select id="target-type" class="form-select">
+                                <option value="numeric">数值型</option>
+                                <option value="datetime">日期时间型</option>
+                                <option value="text">文本型</option>
+                            </select>
+                        </div>
+                        <button onclick="convertType()" class="btn-primary w-full mt-4">
+                            <span class="icon-convert mr-2"></span>转换类型
+                        </button>
+                    </div>
+
+                    <!-- 重复值处理 -->
+                    <div class="card">
+                        <h3 class="text-lg font-semibold mb-4">重复值处理</h3>
+                        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                            <p class="text-sm text-yellow-800">
+                                <span class="icon-info mr-2"></span>
+                                检测到 <span id="duplicate-count" class="font-bold">0</span> 行重复数据
+                            </p>
+                        </div>
+                        <button onclick="removeDuplicates()" class="btn-primary w-full">
+                            <span class="icon-trash mr-2"></span>删除重复行
+                        </button>
+                    </div>
+
+                    <!-- 字段筛选 -->
+                    <div class="card">
+                        <h3 class="text-lg font-semibold mb-4">字段筛选</h3>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">选择要保留的列</label>
+                            <select id="select-columns" multiple class="form-select" style="height: 120px;"></select>
+                            <p class="text-xs text-gray-500 mt-1">按住 Ctrl 可多选</p>
+                        </div>
+                        <button onclick="selectColumns()" class="btn-primary w-full mt-4">
+                            <span class="icon-filter mr-2"></span>创建新数据集
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 可视化分析模块 -->
+            <section id="visualization" class="p-8 hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                    <span class="icon-chart mr-2"></span>可视化分析
+                </h2>
+
+                <div style="display: grid; grid-template-columns: 320px 1fr; gap: 24px;">
+                    <!-- 图表配置 -->
+                    <div class="card" style="margin-bottom: 0;">
+                        <h3 class="text-lg font-semibold mb-4">图表配置</h3>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">图表类型</label>
+                            <select id="chart-type" class="form-select" onchange="updateAxisOptions()">
+                                <option value="scatter">散点图</option>
+                                <option value="line">折线图</option>
+                                <option value="bar">柱状图</option>
+                                <option value="histogram">直方图</option>
+                                <option value="box">箱线图</option>
+                                <option value="pie">饼图</option>
+                                <option value="heatmap">热力图</option>
+                            </select>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">X 轴字段</label>
+                            <select id="x-axis" class="form-select"></select>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Y 轴字段</label>
+                            <select id="y-axis" class="form-select"></select>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">分组/颜色字段</label>
+                            <select id="color-axis" class="form-select">
+                                <option value="">无</option>
+                            </select>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">图表标题</label>
+                            <input type="text" id="chart-title" class="form-input" placeholder="输入图表标题">
+                        </div>
+                        <button onclick="createChart()" class="btn-primary w-full mt-4">
+                            <span class="icon-chart mr-2"></span>生成图表
+                        </button>
+                        <div class="flex mt-4" style="gap: 8px;">
+                            <button onclick="exportChart('png')" class="btn-secondary flex-1">
+                                <span class="icon-image mr-1"></span>导出 PNG
+                            </button>
+                            <button onclick="exportChart('svg')" class="btn-secondary flex-1">
+                                <span class="icon-image mr-1"></span>导出 SVG
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 图表展示 -->
+                    <div class="chart-container" id="chart-display">
+                        <div class="h-full flex items-center justify-center text-gray-400">
+                            <div class="text-center">
+                                <p class="text-4xl mb-4">📊</p>
+                                <p>配置图表参数并点击"生成图表"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 统计分析模块 -->
+            <section id="statistics" class="p-8 hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                    <span class="icon-calc mr-2"></span>统计分析
+                </h2>
+
+                <!-- 统计类型标签页 -->
+                <div class="border-b border-gray-200 mb-6">
+                    <nav class="flex">
+                        <button class="tab-btn active" onclick="showStatTab('descriptive')">描述性统计</button>
+                        <button class="tab-btn" onclick="showStatTab('correlation')">相关性分析</button>
+                        <button class="tab-btn" onclick="showStatTab('groupby')">分组统计</button>
+                    </nav>
+                </div>
+
+                <!-- 描述性统计 -->
+                <div id="stat-descriptive" class="stat-content">
+                    <div class="card">
+                        <div class="flex items-center mb-4">
+                            <select id="desc-column" class="form-select" style="width: 280px;" onchange="loadDescriptiveStats()">
+                                <option value="">查看所有数值列</option>
+                            </select>
+                        </div>
+                        <div id="descriptive-result"></div>
+                    </div>
+                </div>
+
+                <!-- 相关性分析 -->
+                <div id="stat-correlation" class="stat-content hidden">
+                    <div class="card">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold">相关性矩阵</h3>
+                            <button onclick="createCorrelationChart()" class="btn-primary">
+                                <span class="icon-fire mr-2"></span>生成热力图
+                            </button>
+                        </div>
+                        <div id="correlation-result" class="table-container"></div>
+                    </div>
+                </div>
+
+                <!-- 分组统计 -->
+                <div id="stat-groupby" class="stat-content hidden">
+                    <div class="card">
+                        <div class="grid-3 mb-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">分组字段</label>
+                                <select id="groupby-column" class="form-select"></select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">聚合字段</label>
+                                <select id="agg-column" class="form-select"></select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">聚合函数</label>
+                                <select id="agg-func" class="form-select">
+                                    <option value="mean">平均值</option>
+                                    <option value="sum">求和</option>
+                                    <option value="count">计数</option>
+                                    <option value="min">最小值</option>
+                                    <option value="max">最大值</option>
+                                    <option value="std">标准差</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button onclick="performGroupBy()" class="btn-primary mb-4">
+                            <span class="icon-calc mr-2"></span>计算分组统计
+                        </button>
+                        <div id="groupby-result"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 消息提示 -->
+    <div id="toast">
+        <span id="toast-message"></span>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
